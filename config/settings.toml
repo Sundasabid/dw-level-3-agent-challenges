@@ -6,7 +6,7 @@
 
 [lab1]
 # The company the agent works for: quillon, juniper or saltmarsh (see config/ids.yaml).
-pack = "quillon"
+pack = "juniper"
 # local = Ollama on this machine, hosted = the cheap hosted model, stub = deterministic replies for tests and CI.
 model_path = "local"
 model = "qwen3:4b-instruct"
