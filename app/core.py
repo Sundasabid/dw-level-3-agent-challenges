@@ -19,7 +19,7 @@ from pathlib import Path
 
 from . import context
 from .agents import run_topology
-from .agents.base import Turn
+from .agents.base import Turn, build_messages
 from .idempotency import IdempotencyStore, request_hash
 from .model import ModelClient, cost
 from .prompts import fill, system_prompt, text as prompt_text
@@ -237,10 +237,37 @@ class Agent:
         return cat if cat in cats + ("none",) else "none"
 
     # ---- one request --------------------------------------------------------------------------------------------
-    # SHIPPED STUB in the starter: a core that answers "I don't know yet" with no citation.
     def handle(self, msg: Message) -> Reply:
-        """Starter core: answers "I don't know yet" with no citation. Lab 1 part 2 replaces this."""
-        return self._plain(msg, "I don't know yet.")
+        """Answer from retrieved documents, keeping history and replies scoped to the principal."""
+        pid, conv = msg.principal.id, msg.conversation_id
+        digest = request_hash(msg.text)
+        key = (pid, conv, msg.request_id, digest)
+        with self._lock:
+            status, stored = self.idem.reserve(key, digest)
+            history = list(self._history.get((pid, conv), ()))
+        if status == "done":
+            return stored
+        if status != "new":
+            return self._plain(msg, "This request is already in progress.", in_progress=True)
+
+        try:
+            tracer = Tracer(msg.request_id)
+            turn = Turn(msg=msg, tracer=tracer, state=self._state(pid, conv), history=history, req_hash=digest)
+            with tracer.span("request") as root:
+                retrieval = self.retrieve_turn(turn)
+                system = system_prompt(self.pack, self.settings, self.hard_rules)
+                messages = build_messages(self, turn, retrieval, system)
+                text_ = self.chat(turn, messages, None, "answer").text
+            reply = self._reply(turn, text_, root.end_ms - root.start_ms)
+            with self._lock:
+                turns = self._history.setdefault((pid, conv), deque(maxlen=HISTORY_TURNS))
+                turns.append((msg.text, text_))
+                self.idem.complete(key, reply)
+            return reply
+        except Exception:
+            with self._lock:
+                self.idem.release(key)
+            raise
 
     def _plain(self, msg: Message, text_: str, in_progress: bool = False) -> Reply:
         return Reply(text=text_, citations=[], actions=[], pending=None, handoff=None, usage=[], cost_usd=0.0, latency_ms=0.0,
