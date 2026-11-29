@@ -12,5 +12,5 @@ Wrote doctor.json.
 Required checks passed.
 ```
 
-company: juniper
+company: quillon
 model path: local
