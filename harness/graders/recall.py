@@ -6,7 +6,9 @@ the step by the harness. A gold span is {"doc", "start", "end"}.
 from .citation import doc_of
 
 def recall_at(ranked_ids: list, gold_docs: list, k: int) -> float:
-    raise NotImplementedError("YOUR TURN: lab 1, 1.6: write recall at k (unique gold documents in the top k, per question)")
+    gold = set(gold_docs or [])
+    found = {doc_of(c) for c in (ranked_ids or [])[:max(0, k)]}
+    return len(found & gold) / len(gold) if gold else 0.0
 
 def _overlaps(off, span) -> bool:
     return bool(off) and off[0] == span["doc"] and off[1] < span["end"] and span["start"] < off[2]

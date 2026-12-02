@@ -1,0 +1,41 @@
+{
+ "history": [
+  {
+   "run": "r001",
+   "at": "2026-12-02T14:41:06.476+00:00",
+   "settings": {
+    "pack": "quillon",
+    "model_path": "local",
+    "model": "qwen3:4b-instruct",
+    "hosted_model": "",
+    "embed_model": "nomic-embed-text",
+    "temperature": 0.2,
+    "top_k": 5,
+    "chunker": "fixed",
+    "chunk_size": 400,
+    "overlap": 0,
+    "retriever": "bm25",
+    "context": "none",
+    "neighbours_n": 1,
+    "context_token_limit": 3000,
+    "authority_rule": "off",
+    "tools": "off",
+    "rules": "off",
+    "topology": "single",
+    "defences": [],
+    "trace_steps": "off",
+    "region": "Port Avery",
+    "emergency_number": "112"
+   },
+   "parent": null
+  }
+ ],
+ "decisions": [
+  {
+   "run": "r001",
+   "action": "keep",
+   "at": "2026-12-02T14:41:06.476+00:00"
+  }
+ ],
+ "updated_at": "2026-12-02T14:41:06.476+00:00"
+}

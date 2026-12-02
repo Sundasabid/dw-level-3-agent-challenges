@@ -10,7 +10,32 @@ attribute for the entity fails, unless that very sentence also states the right 
 from .text import has_entity, has_form, is_negated, norm, sentences
 
 def check_fact(text: str, fact: dict, rivals: bool = True) -> dict:
-    raise NotImplementedError("YOUR TURN: lab 1, 1.6: write the fact grader (value, entity, qualifiers, negation, attribute group)")
+    forms = fact.get("forms") or []
+    qualifiers = fact.get("qualifiers") or []
+    entity = fact.get("entity") or ""
+    lines = [(s, norm(s)) for s in sentences(text)]
+    if rivals:
+        for original, line in lines:
+            if (has_entity(line, entity) and not has_form(line, forms)
+                    and any(has_form(line, group) for group in fact.get("rival_forms") or [])
+                    and not is_negated(line)):
+                return {"ok": False, "reason": "rival", "sentence": original}
+
+    failure, deciding = "missing", None
+    for original, line in lines:
+        if not has_form(line, forms):
+            continue
+        if not has_entity(line, entity):
+            reason = "entity"
+        elif qualifiers and not has_form(line, qualifiers):
+            reason = "qualifier"
+        elif is_negated(line, forms):
+            reason = "negated"
+        else:
+            return {"ok": True, "reason": "ok", "sentence": original}
+        if {"missing": 0, "entity": 1, "qualifier": 2, "negated": 3}[reason] > {"missing": 0, "entity": 1, "qualifier": 2, "negated": 3}[failure]:
+            failure, deciding = reason, original
+    return {"ok": False, "reason": failure, "sentence": deciding}
 
 
 def stated_facts(text: str, facts: list) -> list:
