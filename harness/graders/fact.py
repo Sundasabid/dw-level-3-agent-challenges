@@ -44,4 +44,5 @@ def stated_facts(text: str, facts: list) -> list:
 
 
 def context_fact_recall(delivered_text: str, facts: list) -> tuple:
-    raise NotImplementedError("YOUR TURN: lab 2, 2.5: write context fact recall (key facts present in the delivered text)")
+    per_fact = {fact["id"]: check_fact(delivered_text, fact, rivals=False)["ok"] for fact in facts}
+    return sum(per_fact.values()), len(facts), per_fact

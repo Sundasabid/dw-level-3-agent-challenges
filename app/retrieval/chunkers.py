@@ -44,11 +44,9 @@ def _fixed_chunks(doc, size, overlap):
 
 
 def chunk_with_overlap(doc, size=400, overlap=0):
-    """Starter: overlap 0 only, so the baseline cut works. Write the overlap."""
+    """Cut a document into fixed-size windows with the requested overlap."""
     check_overlap(size, overlap)
-    if overlap:
-        raise NotImplementedError("YOUR TURN: write chunk_with_overlap")
-    return _fixed_chunks(doc, size, 0)
+    return _fixed_chunks(doc, size, overlap)
 
 
 def fixed(doc, size=400, overlap=0):
@@ -70,7 +68,35 @@ def sections(doc):
 
 
 def by_heading(doc, max_size=400):
-    raise NotImplementedError("YOUR TURN: write chunk_by_heading")
+    chunks = []
+    for heading, section in sections(doc):
+        tokens = list(TOKEN.finditer(section))
+        if not tokens:
+            continue
+
+        # Keep the original section text, adding the heading when a size cut
+        # starts after it. The heading's tokens count toward each piece limit.
+        heading_match = HEADING.match(section)
+        has_heading_line = heading_match is not None
+        heading_prefix = (heading_match.group(0) if has_heading_line else heading) + "\n"
+        heading_tokens = count_tokens(heading_prefix)
+        body_tokens = [t for t in tokens if not has_heading_line or t.start() >= heading_match.end()]
+        if not body_tokens:
+            pieces = [section]
+        else:
+            capacity = max(1, max_size - heading_tokens)
+            pieces = []
+            for start in range(0, len(body_tokens), capacity):
+                window = body_tokens[start:start + capacity]
+                piece = section[window[0].start():window[-1].end()]
+                piece = heading_prefix + piece
+                pieces.append(piece)
+
+        for piece in pieces:
+            i = len(chunks)
+            chunks.append(Chunk(f"{doc.doc_id}#{i}", doc.doc_id, heading,
+                                piece, count_tokens(piece), i))
+    return chunks
 
 
 chunk_by_heading = by_heading        # the names the chapter uses
